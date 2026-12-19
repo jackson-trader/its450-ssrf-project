@@ -318,7 +318,7 @@ async function preview(url) {
     const vCell = $("rv" + i), fCell = $("rf" + i);
     vCell.textContent = v.ok ? PRESETS[i].leakText : "Error";
     vCell.className = v.ok && internal ? "bad" : "";
-    fCell.textContent = f.blocked ? "Blocked" : f.ok ? "Preview shown" : "Error";
+    fCell.textContent = f.blocked ? "Blocked" : f.ok ? "Preview Shown" : "Error";
     fCell.className = f.blocked ? "good" : "";
   }
 }
