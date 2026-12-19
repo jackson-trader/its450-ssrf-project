@@ -118,13 +118,13 @@
   <!-- 1. The feature and the preset URLs -->
   <section>
     <div class="section-title">Preview Fetching a Link</div>
-    <p class="hint narrow">The server fetches the URL that is entered into the field<br>and displays a preview of it.</p>
+    <p class="hint narrow">The web server fetches the URL that is entered into the field<br>and displays a preview of it.</p>
     <div class="row">
       <input type="text" id="url" autocomplete="off" aria-label="URL to preview" placeholder="http://127.0.0.1:8081/facts.html">
       <button id="previewBtn">Preview</button>
     </div>
     <div class="sub-title">Try These URLs</div>
-    <p class="hint narrow">The attacker only types in a URL.<br>The internal server is hidden from the public internet,<br>but it trusts the server running this webpage.<br>Click a button to try each URL.</p>
+    <p class="hint narrow">The attacker only types in a URL.<br>The internal server is hidden from the public internet,<br>but it trusts the web server.<br>Click a button to try each URL.</p>
     <div class="presets" id="presets"></div>
     <div class="preview-label">Link Preview</div>
     <div class="preview-card" id="card">
@@ -291,9 +291,9 @@ async function preview(url) {
   if (v.ok) {
     setOut("vOut", v.raw, internal ? "bad" : "");
     if (internal) {
-      setVerdict("vVerdict", "Leaked!", "The server fetched the internal webpage for the attacker.", "bad");
+      setVerdict("vVerdict", "Leaked!", "The web server fetched the internal webpage for the attacker.", "bad");
     } else {
-      setVerdict("vVerdict", "Fetched!", "The server fetched the webpage normally.", "good");
+      setVerdict("vVerdict", "Fetched!", "The web server fetched the webpage normally.", "good");
     }
   } else {
     setOut("vOut", "Error: " + v.error, "");
@@ -303,7 +303,7 @@ async function preview(url) {
   // Section 2: fixed panel
   if (f.blocked) {
     setOut("fOut", "Blocked\nReason: " + f.reason, "good");
-    setVerdict("fVerdict", "Safe!", "The server refused to fetch it.", "good");
+    setVerdict("fVerdict", "Safe!", "The web server refused to fetch it.", "good");
   } else if (f.ok) {
     setOut("fOut", "Title: " + f.title + "\nText: " + f.text, "");
     setVerdict("fVerdict", "Allowed!", "Only the title and text were sent back.", "good");
