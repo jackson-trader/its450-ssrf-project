@@ -1,22 +1,345 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page Title</title>
-  <link rel="stylesheet" href="">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSRF Demonstration</title>
+<style>
+  :root {
+    --bg: #EDF0F4;
+    --card: #F5F7FA;
+    --border: #D9DEE5;
+    --text: #1F2933;
+    --muted: #5F6B7A;
+    --accent: #3F6FC4;
+    --accent-dark: #345DA6;
+    --red-bg: #FDECEC;
+    --red: #B42318;
+    --green-bg: #C9EDD6;
+    --green: #166534;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-size: 17px; background: var(--bg); color: var(--text); font-family: Arial, Helvetica, sans-serif; line-height: 1.4; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  header h1 { font-size: 48px; margin: 0; line-height: 1.1; }
+  header h2 { font-size: 32px; margin: 6px 0 14px; }
+  header .credits { color: var(--muted); font-size: 18px; display: grid; grid-template-columns: auto auto auto; justify-content: center; column-gap: 10px; }
+  header .credits .l { text-align: right; }
+  header .credits .r { text-align: left; }
+
+  section { background: #fff; border: 1px solid #9AA5B1; border-radius: 18px; padding: 24px 28px 28px; margin-bottom: 28px; }
+  .section-title { text-align: center; font-size: 28px; font-weight: bold; margin: 0 auto 8px; }
+  .hint code, .panel .desc code { font-family: var(--mono); font-size: 15px; background: #EEF1F5; border-radius: 4px; padding: 1px 6px; color: var(--text); }
+  .panel .desc { color: var(--muted); font-size: 15px; text-align: center; margin: 0 0 14px; min-height: 66px; }
+  .tag { margin-top: 5px; font-size: 13px; font-weight: bold; border-radius: 999px; padding: 2px 10px; }
+  .tag.normal { background: var(--green-bg); color: var(--green); }
+  .tag.internal { background: var(--red-bg); color: var(--red); }
+  .hint.narrow { max-width: 640px; }
+  .hint { color: var(--muted); font-size: 16px; text-align: center; margin: 0 auto 18px; max-width: 760px; }
+
+  .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  input[type=text] { flex: 1 1 320px; max-width: 520px; border: 1px solid #CBD2D9; border-radius: 8px; padding: 10px 14px; color: #000; background: #F1F3F5; font-size: 17px; }
+  input::placeholder { color: #8A94A0; }
+  input:focus { outline: 2px solid #2563EB; outline-offset: 1px; background: #fff; }
+  button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 11px 22px; font-size: 17px; cursor: pointer; }
+  button { transition: transform 0.12s; }
+  button:hover { background: var(--accent-dark); transform: scale(1.02); }
+  button:active { transform: scale(0.98); }
+  button.preset { background: #DCE7F9; color: #1F3F7A; border: 1px solid var(--accent); }
+  button.preset:hover { background: #C9DAF4; }
+
+  .preview-label { text-align: center; color: var(--muted); font-size: 15px; margin: 30px 0 6px; }
+  .preview-card { text-align: center; max-width: 560px; height: 140px; overflow-y: auto; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
+  .preview-card .title { font-weight: bold; font-size: 20px; margin: 2px 0 4px; }
+  .preview-card.loading { opacity: 0.45; }
+  .status { text-align: center; margin-top: 8px; min-height: 20px; font-size: 14px; font-weight: bold; }
+  .status.good { color: var(--green); }
+  .status.bad { color: var(--red); }
+  .preview-card .title.down { color: var(--red); }
+  .preview-card .text.down { color: #D92D20; }
+  .out code, .preview-card code { font-family: var(--mono); background: #fff; color: var(--text); border: 1px solid #E4B4B0; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+
+  .sub-title { text-align: center; font-weight: bold; font-size: 18px; margin: 36px 0 4px; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 900px; margin: 14px auto 0; }
+  .preset-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .preset-col code { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+
+  .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: #fff; }
+  .panel.vuln { border-top: 4px solid var(--red); }
+  .panel.fixed { border-top: 4px solid var(--green); }
+  .panel h3 { text-align: center; font-size: 22px; margin: 0 0 10px; }
+  .panel .lbl { color: var(--muted); font-size: 14px; text-align: center; }
+  .panel .req { text-align: center; font-family: var(--mono); font-size: 15px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 4px 0 14px; word-break: break-all; min-height: 21px; }
+  .out { background: var(--card); border-radius: 8px; padding: 12px 14px; font-family: var(--mono); font-size: 14px; white-space: pre-wrap; word-break: break-word; height: 230px; overflow: auto; margin: 0; }
+  .out.bad { background: var(--red-bg); color: var(--red); }
+  .out.good { background: var(--green-bg); color: var(--green); }
+  .verdict { margin-top: 12px; min-height: 52px; text-align: center; }
+  .verdict .headline { font-weight: bold; font-size: 20px; }
+  .verdict.bad { color: var(--red); }
+  .verdict.good { color: var(--green); }
+
+  .results-table { border-collapse: collapse; width: 100%; max-width: 860px; margin: 0 auto; font-size: 17px; }
+  .results-table th, .results-table td { border: 1px solid var(--border); padding: 12px 14px; }
+  .results-table thead th { background: var(--card); text-align: center; font-size: 16px; }
+  .results-table thead th:first-child { background: none; border-top-color: transparent; border-left-color: transparent; }
+  .results-table tbody tr:nth-child(even) th, .results-table tbody tr:nth-child(even) td { background: #F7F9FB; }
+  .results-table thead th.vuln { border-top: 4px solid var(--red); }
+  .results-table thead th.fixed { border-top: 4px solid var(--green); }
+  .results-table tbody th { font-weight: normal; text-align: left; }
+  .results-table td { text-align: center; }
+  .results-table td.bad { color: var(--red); font-weight: bold; }
+  .results-table td.good { color: var(--green); font-weight: bold; }
+
+  @media (max-width: 760px) {
+    header h1 { font-size: 34px; }
+    header h2 { font-size: 24px; }
+    .side-by-side { grid-template-columns: 1fr; }
+    .presets { grid-template-columns: 1fr; gap: 18px; }
+  }
+</style>
 </head>
 <body>
+<div class="page">
 
-<img src="img_la.jpg" alt="Los Angeles" style="width:100%">
+  <header>
+    <h1>Server-Side Request Forgery (SSRF)</h1>
+    <h2>Demonstration</h2>
+    <div class="credits">
+      <span class="l">Jackson Trader</span><span>|</span><span class="r">jtrader@pnw.edu</span>
+      <span class="l">ITS45000-001, Fall 2026</span><span>|</span><span class="r">Purdue University Northwest</span>
+    </div>
+  </header>
 
-<main>
-  <h1>Heading</h1>
-  <p>Paragraph #1</p>
-  <p>Paragraph #2</p>
-</main>
+  <!-- 1. The feature and the preset URLs -->
+  <section>
+    <div class="section-title">Preview Fetching a Link</div>
+    <p class="hint narrow">The server fetches the URL that is entered into the field<br>and displays a preview of it.</p>
+    <div class="row">
+      <input type="text" id="url" autocomplete="off" aria-label="URL to preview" placeholder="http://127.0.0.1:8081/facts.html">
+      <button id="previewBtn">Preview</button>
+    </div>
+    <div class="sub-title">Try These URLs</div>
+    <p class="hint narrow">The attacker only types in a URL.<br>The internal server is hidden from the public internet,<br>but it trusts the server running this webpage.<br>Click a button to try each URL.</p>
+    <div class="presets" id="presets"></div>
+    <div class="preview-label">Link Preview</div>
+    <div class="preview-card" id="card">
+      <div class="title" id="cardTitle"></div>
+      <div class="text" id="cardText"></div>
+    </div>
+    <div class="status" id="cardStatus"></div>
+  </section>
 
-<script src=""></script>
+  <!-- 2. Side by side -->
+  <section>
+    <div class="section-title">Vulnerable vs. Fixed</div>
+    <p class="hint">The same URL is sent to both versions.<br>Compare what each one does with it.</p>
+    <div class="side-by-side">
+      <div class="panel vuln">
+        <h3>Vulnerable</h3>
+        <p class="desc">Fetches any URL it is given.<br>Follows redirects.<br>Sends back the raw response.</p>
+        <div class="lbl">Request</div>
+        <div class="req" id="vReq"></div>
+        <div class="lbl">Response sent back</div>
+        <pre class="out" id="vOut"></pre>
+        <div class="verdict" id="vVerdict"></div>
+      </div>
+      <div class="panel fixed">
+        <h3>Fixed</h3>
+        <p class="desc">Only fetches <code>http</code> or <code>https</code> links to the normal site.<br>Does not follow redirects.<br>Sends back only the title and text.</p>
+        <div class="lbl">Request</div>
+        <div class="req" id="fReq"></div>
+        <div class="lbl">Response sent back</div>
+        <pre class="out" id="fOut"></pre>
+        <div class="verdict" id="fVerdict"></div>
+      </div>
+    </div>
+  </section>
 
+  <!-- 3. Results -->
+  <section>
+    <div class="section-title">Results</div>
+    <p class="hint">This table fills in as you try each URL above.<br>The vulnerable version fetches every URL.<br>The fixed version only fetches the normal site and blocks both internal URLs.</p>
+    <table class="results-table">
+      <thead><tr><th scope="col"></th><th scope="col" class="vuln">Vulnerable</th><th scope="col" class="fixed">Fixed</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </section>
+
+</div>
+
+<script>
+const PRESETS = [
+  { name: "Normal Site", server: "Normal server", url: "http://127.0.0.1:8081/facts.html", leakText: "Preview shown" },
+  { name: "Internal Admin Webpage", server: "Internal server", url: "http://127.0.0.1:8082/admin", leakText: "Secret leaked" },
+  { name: "Fake Cloud Keys", server: "Internal server", url: "http://127.0.0.1:8082/latest/meta-data/", leakText: "Keys leaked" },
+];
+
+const $ = id => document.getElementById(id);
+
+// Any URL to the internal server (port 8082) counts as a leak.
+function isInternal(url) {
+  try { return new URL(url).port === "8082"; } catch { return false; }
+}
+
+function setOut(id, text, cls) {
+  $(id).textContent = text;
+  $(id).className = "out" + (cls ? " " + cls : "");
+}
+
+// A short headline (like "Leaked!") with the explanation on the line below it
+function setVerdict(id, headline, detail, cls) {
+  const head = document.createElement("div");
+  head.className = "headline";
+  head.textContent = headline;
+  const rest = document.createElement("div");
+  rest.textContent = detail;
+  $(id).replaceChildren(head, rest);
+  $(id).className = "verdict" + (cls ? " " + cls : "");
+}
+
+let clickCount = 0;
+
+async function ask(endpoint, url, click) {
+  const res = await fetch(endpoint + "?url=" + encodeURIComponent(url) + "&click=" + click, { headers: { "X-Requested-With": "demo" } });
+  return res.json();
+}
+
+// Fills an element with: Could not reach the server. Start it with: python server.py
+function downMessage(el, newLine) {
+  const code = document.createElement("code");
+  code.textContent = "python server.py";
+  el.textContent = "Could not reach the server. Start it with:" + (newLine ? "\n" : " ");
+  el.append(code);
+}
+
+function showServerDown() {
+  $("cardTitle").textContent = "Server not running";
+  $("cardTitle").className = "title down";
+  downMessage($("cardText"));
+  $("cardText").className = "text down";
+  for (const id of ["vOut", "fOut"]) {
+    downMessage($(id), true);  // the command goes on its own line in the panels
+    $(id).className = "out bad";
+  }
+  $("cardStatus").textContent = "";
+  setVerdict("vVerdict", "", "", "");
+  setVerdict("fVerdict", "", "", "");
+}
+
+function setCardStatus(text, cls) {
+  $("cardStatus").textContent = text;
+  $("cardStatus").className = "status " + cls;
+}
+
+async function preview(url) {
+  url = url.trim() || $("url").placeholder;  // an empty box uses the default URL
+  $("url").value = url;
+  $("vReq").textContent = url;
+  $("fReq").textContent = url;
+
+  // Clear the results first so a repeated request visibly refreshes
+  $("card").classList.add("loading");
+  $("cardTitle").className = "title";
+  $("cardTitle").textContent = "Loading...";
+  $("cardText").className = "text";
+  $("cardText").textContent = "";
+  $("cardStatus").textContent = "";
+  for (const id of ["vOut", "fOut"]) setOut(id, "", "");
+  setVerdict("vVerdict", "", "", "");
+  setVerdict("fVerdict", "", "", "");
+
+  let v, f;
+  try {
+    const click = ++clickCount;  // shows in the server log so each click can be told apart
+    const pause = new Promise(resolve => setTimeout(resolve, 350));  // keeps the loading state visible
+    v = await ask("/preview-vulnerable", url, click);  // one after the other, so the server log stays in order
+    f = await ask("/preview-fixed", url, click);
+    await pause;
+  } catch (e) {
+    $("card").classList.remove("loading");
+    showServerDown();
+    return;
+  }
+  $("card").classList.remove("loading");
+  const internal = isInternal(url);
+
+  // Section 1: the preview card shows what the app (the vulnerable version) returned.
+  $("cardTitle").className = "title";
+  $("cardText").className = "text";
+  if (v.ok) {
+    $("cardTitle").textContent = v.title || "(no title)";
+    $("cardText").textContent = v.text || "(no text found)";
+    setCardStatus("Preview Loaded! (HTTP " + v.status + ")", "good");
+  } else {
+    $("cardTitle").textContent = "Could not load preview";
+    $("cardText").textContent = v.error;
+    setCardStatus("Preview Failed!", "bad");
+  }
+
+  // Section 2: vulnerable panel
+  if (v.ok) {
+    setOut("vOut", v.raw, internal ? "bad" : "");
+    if (internal) {
+      setVerdict("vVerdict", "Leaked!", "The server fetched the internal webpage for the attacker.", "bad");
+    } else {
+      setVerdict("vVerdict", "Fetched!", "The server fetched the webpage normally.", "good");
+    }
+  } else {
+    setOut("vOut", "Error: " + v.error, "");
+    setVerdict("vVerdict", "Error!", "The webpage could not be loaded.", "bad");
+  }
+
+  // Section 2: fixed panel
+  if (f.blocked) {
+    setOut("fOut", "Blocked\nReason: " + f.reason, "good");
+    setVerdict("fVerdict", "Safe!", "The server refused to fetch it.", "good");
+  } else if (f.ok) {
+    setOut("fOut", "Title: " + f.title + "\nText: " + f.text, "");
+    setVerdict("fVerdict", "Allowed!", "Only the title and text were sent back.", "good");
+  } else {
+    setOut("fOut", "Error: " + f.error, "");
+    setVerdict("fVerdict", "Error!", "The webpage could not be loaded.", "bad");
+  }
+
+  // Section 3: fill in the row for a preset URL
+  const i = PRESETS.findIndex(p => p.url === url);
+  if (i >= 0) {
+    const vCell = $("rv" + i), fCell = $("rf" + i);
+    vCell.textContent = v.ok ? PRESETS[i].leakText : "Error";
+    vCell.className = v.ok && internal ? "bad" : "";
+    fCell.textContent = f.blocked ? "Blocked" : f.ok ? "Preview shown" : "Error";
+    fCell.className = f.blocked ? "good" : "";
+  }
+}
+
+// Build the preset buttons and the results rows
+PRESETS.forEach((p, i) => {
+  const col = document.createElement("div");
+  col.className = "preset-col";
+  const btn = document.createElement("button");
+  btn.className = "preset";
+  btn.textContent = p.name;
+  btn.addEventListener("click", () => preview(p.url));
+  const code = document.createElement("code");
+  code.textContent = p.url.replace("http://", "");
+  const tag = document.createElement("span");
+  tag.className = "tag " + (p.server.startsWith("Internal") ? "internal" : "normal");
+  tag.textContent = p.server;
+  col.append(btn, tag, code);
+  $("presets").append(col);
+
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<th scope="row"></th><td id="rv${i}">-</td><td id="rf${i}">-</td>`;
+  tr.querySelector("th").textContent = p.name;
+  $("resultsBody").append(tr);
+});
+
+$("previewBtn").addEventListener("click", () => preview($("url").value));
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") preview($("url").value); });
+</script>
 </body>
 </html>
