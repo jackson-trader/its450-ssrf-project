@@ -25,7 +25,7 @@ from urllib.request import (HTTPDefaultErrorHandler, HTTPErrorProcessor, HTTPHan
                             HTTPRedirectHandler, HTTPSHandler, OpenerDirector, UnknownHandler)
 
 HOST = "127.0.0.1"
-APP_PORT, NORMAL_PORT, INTERNAL_PORT = 8080, 8081, 8082
+WEB_PORT, NORMAL_PORT, INTERNAL_PORT = 8080, 8081, 8082
 HERE = Path(__file__).parent
 
 # ---------------------------------------------------------------- site content
@@ -69,6 +69,8 @@ def log(text):
 
 
 class Handler(BaseHTTPRequestHandler):
+    site_name = ""  # shown in the log, set by each subclass
+
     def send(self, status, body, content_type="text/html; charset=utf-8"):
         data = body.encode("utf-8")
         self.send_response(status)
@@ -79,8 +81,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, obj):
         self.send(200, json.dumps(obj), "application/json")
-
-    site_name = ""
 
     def log_message(self, format, *args):
         if self.site_name != "web server" and len(args) == 3:
@@ -195,13 +195,13 @@ def fixed_preview(url):
     return {"ok": True, "status": status, "title": title, "text": text}
 
 
-class App(Handler):
+class WebServer(Handler):
     site_name = "web server"
 
     def from_this_page(self):
         # Only answer previews asked for by this server's own webpage, so a page on
         # another website cannot use this server to send requests.
-        host_ok = self.headers.get("Host") in (f"localhost:{APP_PORT}", f"127.0.0.1:{APP_PORT}")
+        host_ok = self.headers.get("Host") in (f"localhost:{WEB_PORT}", f"127.0.0.1:{WEB_PORT}")
         return host_ok and self.headers.get("X-Requested-With") == "demo"
 
     last_click = None
@@ -214,8 +214,8 @@ class App(Handler):
     def log_click(self, click):
         # A heading the first time each click is seen, so the lines for one click stay together.
         with LOG_LOCK:
-            if click != App.last_click:
-                App.last_click = click
+            if click != WebServer.last_click:
+                WebServer.last_click = click
                 print(paint(f"\n[{click}]   {time.strftime('%H:%M:%S')}", "1"))
 
     def log_preview(self, kind, url, result):
@@ -234,7 +234,7 @@ class App(Handler):
         url = query.get("url", [""])[0].strip()
         click = query.get("click", ["?"])[0]
         if parts.path in ("/", "/index.html"):
-            App.last_click = None  # the page restarts its click count when it loads
+            WebServer.last_click = None  # the page restarts its click count when it loads
             self.send(200, (HERE / "index.html").read_text(encoding="utf-8"))
         elif parts.path in ("/preview-vulnerable", "/preview-fixed"):
             if not self.from_this_page():
@@ -262,9 +262,9 @@ def start(port, handler):
 if __name__ == "__main__":
     start(NORMAL_PORT, NormalSite)
     start(INTERNAL_PORT, InternalSite)
-    app = ThreadingHTTPServer((HOST, APP_PORT), App)
-    print(f"Open http://localhost:{APP_PORT}  (Ctrl+C to stop)")
+    web_server = ThreadingHTTPServer((HOST, WEB_PORT), WebServer)
+    print(f"Open http://localhost:{WEB_PORT}  (Ctrl+C to stop)")
     try:
-        app.serve_forever()
+        web_server.serve_forever()
     except KeyboardInterrupt:
         print("Stopped.")

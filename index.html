@@ -50,6 +50,7 @@
   button:active { transform: scale(0.98); }
   button.preset { background: #DCE7F9; color: #1F3F7A; border: 1px solid var(--accent); }
   button.preset:hover { background: #C9DAF4; }
+  button.preset.selected { box-shadow: inset 0 0 0 2px var(--accent); }
 
   .preview-label { text-align: center; color: var(--muted); font-size: 15px; margin: 30px 0 6px; }
   .preview-card { text-align: center; max-width: 560px; height: 140px; overflow-y: auto; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
@@ -235,9 +236,15 @@ function setCardStatus(text, cls) {
   $("cardStatus").className = "status " + cls;
 }
 
+// Gives the button for the URL being previewed a thicker border
+function markActive(url) {
+  document.querySelectorAll("button.preset").forEach(b => b.classList.toggle("selected", b.dataset.url === url));
+}
+
 async function preview(url) {
   url = url.trim() || $("url").placeholder;  // an empty box uses the default URL
   $("url").value = url;
+  markActive(url);
   $("vReq").textContent = url;
   $("fReq").textContent = url;
 
@@ -323,6 +330,7 @@ PRESETS.forEach((p, i) => {
   const btn = document.createElement("button");
   btn.className = "preset";
   btn.textContent = p.name;
+  btn.dataset.url = p.url;
   btn.addEventListener("click", () => preview(p.url));
   const code = document.createElement("code");
   code.textContent = p.url.replace("http://", "");
