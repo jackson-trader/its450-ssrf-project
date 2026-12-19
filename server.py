@@ -1,9 +1,9 @@
 """
 ITS450 SSRF demo - Jackson Trader
 
-Runs three small sites, on this computer only:
+Runs three small servers, on this computer only:
     http://localhost:8080   the link preview web server (open this one)
-    http://localhost:8081   the normal site (SSRF facts)
+    http://localhost:8081   the normal server (SSRF facts)
     http://localhost:8082   the internal server (hidden from the public internet)
 
 Run:   python server.py   then open http://localhost:8080
@@ -28,7 +28,7 @@ HOST = "127.0.0.1"
 WEB_PORT, NORMAL_PORT, INTERNAL_PORT = 8080, 8081, 8082
 HERE = Path(__file__).parent
 
-# ---------------------------------------------------------------- site content
+# ---------------------------------------------------------------- webpage content
 
 FACTS_PAGE = """<!DOCTYPE html>
 <html><head><title>SSRF Facts</title></head>
@@ -69,7 +69,7 @@ def log(text):
 
 
 class Handler(BaseHTTPRequestHandler):
-    site_name = ""  # shown in the log, set by each subclass
+    server_name = ""  # shown in the log, set by each subclass
 
     def send(self, status, body, content_type="text/html; charset=utf-8"):
         data = body.encode("utf-8")
@@ -83,19 +83,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, json.dumps(obj), "application/json")
 
     def log_message(self, format, *args):
-        if self.site_name != "web server" and len(args) == 3:
-            # The normal and internal sites report each request they receive, indented under the click
+        if self.server_name != "web server" and len(args) == 3:
+            # The normal and internal servers report each request they receive, indented under the click
             request = args[0].rsplit(" ", 1)[0]  # "GET /admin" without the HTTP version
-            log(f"        [{self.site_name}] received {request}, replied {args[1]}")
+            log(f"        [{self.server_name}] received {request}, replied {args[1]}")
             return
         message = format % args
         if message.endswith(" -"):  # the last column is the response size, which is not tracked here
             message = message[:-2]
-        log(f"[{self.site_name}] {message}")
+        log(f"[{self.server_name}] {message}")
 
 
-class NormalSite(Handler):
-    site_name = "normal server"
+class NormalServer(Handler):
+    server_name = "normal server"
 
     def do_GET(self):
         if self.path == "/facts.html":
@@ -104,8 +104,8 @@ class NormalSite(Handler):
             self.send(404, "Not found")
 
 
-class InternalSite(Handler):
-    site_name = "internal server"
+class InternalServer(Handler):
+    server_name = "internal server"
 
     def do_GET(self):
         if self.path == "/admin":
@@ -196,7 +196,7 @@ def fixed_preview(url):
 
 
 class WebServer(Handler):
-    site_name = "web server"
+    server_name = "web server"
 
     def from_this_page(self):
         # Only answer previews asked for by this server's own webpage, so a page on
@@ -251,7 +251,7 @@ class WebServer(Handler):
             self.send(404, "Not found")
 
 
-# ---------------------------------------------------------------- start the sites
+# ---------------------------------------------------------------- start the servers
 
 def start(port, handler):
     server = ThreadingHTTPServer((HOST, port), handler)
@@ -260,8 +260,8 @@ def start(port, handler):
 
 
 if __name__ == "__main__":
-    start(NORMAL_PORT, NormalSite)
-    start(INTERNAL_PORT, InternalSite)
+    start(NORMAL_PORT, NormalServer)
+    start(INTERNAL_PORT, InternalServer)
     web_server = ThreadingHTTPServer((HOST, WEB_PORT), WebServer)
     print(f"Open http://localhost:{WEB_PORT}  (Ctrl+C to stop)")
     try:

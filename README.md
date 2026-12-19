@@ -1,6 +1,11 @@
 # its450-ssrf-project
 This repository contains the demonstration files I created with Claude that I used for my ITS450 project on Server-Side Request Forgeries in Application & API Security.
 
+## How It Works
+![SSRF flow diagram](images/ssrf-flow-diagram.png)
+
+The attacker types a URL into the link preview. The web server fetches it from the internal server, which trusts the web server, and shows the secrets back in the preview. A direct request from the attacker to the internal server is blocked.
+
 ## Requirements
 - Python 3
 

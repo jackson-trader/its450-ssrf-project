@@ -150,7 +150,7 @@
       </div>
       <div class="panel fixed">
         <h3>Fixed</h3>
-        <p class="desc">Only fetches <code>http</code> or <code>https</code> links to the normal site.<br>Does not follow redirects.<br>Sends back only the title and text.</p>
+        <p class="desc">Only fetches <code>http</code> or <code>https</code> links to the normal webpage.<br>Does not follow redirects.<br>Sends back only the title and text.</p>
         <div class="lbl">Request</div>
         <div class="req" id="fReq"></div>
         <div class="lbl">Response sent back</div>
@@ -163,7 +163,7 @@
   <!-- 3. Results -->
   <section>
     <div class="section-title">Results</div>
-    <p class="hint">This table fills in as you try each URL above.<br>The vulnerable version fetches every URL.<br>The fixed version only fetches the normal site and blocks both internal URLs.</p>
+    <p class="hint">This table fills in as you try each URL above.<br>The vulnerable version fetches every URL.<br>The fixed version only fetches the normal webpage and blocks both internal URLs.</p>
     <table class="results-table">
       <thead><tr><th scope="col"></th><th scope="col" class="vuln">Vulnerable</th><th scope="col" class="fixed">Fixed</th></tr></thead>
       <tbody id="resultsBody"></tbody>
@@ -174,9 +174,9 @@
 
 <script>
 const PRESETS = [
-  { name: "Normal Site", server: "Normal server", url: "http://127.0.0.1:8081/facts.html", leakText: "Preview shown" },
-  { name: "Internal Admin Webpage", server: "Internal server", url: "http://127.0.0.1:8082/admin", leakText: "Secret leaked" },
-  { name: "Fake Cloud Keys", server: "Internal server", url: "http://127.0.0.1:8082/latest/meta-data/", leakText: "Keys leaked" },
+  { name: "Normal Webpage", server: "Normal Server", url: "http://127.0.0.1:8081/facts.html", leakText: "Preview shown" },
+  { name: "Internal Admin Webpage", server: "Internal Server", url: "http://127.0.0.1:8082/admin", leakText: "Secret leaked" },
+  { name: "Fake Cloud Keys", server: "Internal Server", url: "http://127.0.0.1:8082/latest/meta-data/", leakText: "Keys leaked" },
 ];
 
 const $ = id => document.getElementById(id);
