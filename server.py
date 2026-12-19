@@ -33,7 +33,7 @@ HERE = Path(__file__).parent
 FACTS_PAGE = """<!DOCTYPE html>
 <html><head><title>SSRF Facts</title></head>
 <body><h1>SSRF Facts</h1>
-<p>In an SSRF attack, the server is tricked into sending requests for the attacker.</p>
+<p>Server-Side Request Forgery (SSRF) is a web security vulnerability that allows an attacker to choose where a web server sends requests to, making it do the attacker's work.</p>
 </body></html>"""
 
 ADMIN_PAGE = """<!DOCTYPE html>
